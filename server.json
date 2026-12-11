@@ -3,7 +3,7 @@
   "name": "io.github.thomas-villani/wordlive",
   "title": "wordlive (Microsoft Word, live)",
   "description": "Read and edit the Microsoft Word document you have open right now, live, over COM.",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "websiteUrl": "https://thomas-villani.github.io/wordlive/",
   "repository": {
     "url": "https://github.com/thomas-villani/wordlive",
@@ -15,7 +15,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "wordlive",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "runtimeHint": "uvx",
       "runtimeArguments": [
         {
@@ -40,8 +40,8 @@
     {
       "registryType": "mcpb",
       "registryBaseUrl": "https://github.com",
-      "identifier": "https://github.com/thomas-villani/wordlive/releases/download/v0.19.0/wordlive.mcpb",
-      "version": "0.19.0",
+      "identifier": "https://github.com/thomas-villani/wordlive/releases/download/v0.20.0/wordlive.mcpb",
+      "version": "0.20.0",
       "fileSha256": "2554d0fc9117a3575a38a1c682446e103d56bd6b24d354710a5c3ed5445904ef",
       "transport": {
         "type": "stdio"
