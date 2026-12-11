@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The MCP server failed to start on a fresh install** (the `.mcpb` bundle in
+  Claude Desktop, the registry's `uvx` entry, or a new `pip install
+  "wordlive[mcp]"`). The `[mcp]` extra declared an uncapped `mcp>=1.2`, and `mcp`
+  2.0 removed the `mcp.server.fastmcp` module the server imports (FastMCP was
+  renamed to `MCPServer`), so the import failed. wordlive
+  reported that as *"the wordlive MCP server requires the 'mcp' extra"*, which
+  was misleading since the extra was installed. The extra
+  is now `mcp>=1.2,<2`; the 1.x line is still maintained upstream. If you are
+  stuck on an affected install, run `pip install "mcp<2"`.
+
 ### Changed
+- **The `.mcpb` bundle now ships a `uv.lock`**, so an installed bundle runs the
+  exact dependency versions it was released with rather than re-resolving on each
+  user's machine. The release workflow generates the lock after the PyPI publish
+  (it pins the just-published wordlive) and packs the bundle then. The bundle's
+  own `pyproject.toml` repeats the `mcp<2` cap.
 - **README restructured for the first-time reader.** The old top-of-README was a
   190-line CLI wall with the one-click MCPB path buried at the bottom — and its
   download link pointed at the `mcpb/` *source tree*, not the release asset. The

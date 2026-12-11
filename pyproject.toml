@@ -71,8 +71,11 @@ docs = [
     "mkdocstrings[python]>=0.26",
     "mkdocs-include-markdown-plugin>=6.2",
 ]
+# Capped below 2: mcp 2.0 renamed FastMCP to MCPServer and removed
+# `mcp.server.fastmcp`, which `wordlive/mcp/` imports. Lift the cap only together
+# with that migration. The 1.x line is still maintained.
 mcp = [
-    "mcp>=1.2",
+    "mcp>=1.2,<2",
 ]
 # LaTeX equations (`insert_equation(latex=…)`): latex2mathml does the LaTeX→MathML
 # hop; Office's own transform handles MathML→OMML, so this is the only extra dep.
