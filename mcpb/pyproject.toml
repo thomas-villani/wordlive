@@ -1,9 +1,9 @@
 [project]
 name = "wordlive-mcpb"
-version = "0.19.0"
+version = "0.20.0"
 requires-python = ">=3.10"
 dependencies = [
-    "wordlive[mcp,snapshot]>=0.19.0",
+    "wordlive[mcp,snapshot]>=0.20.0",
     # Capped here too, not only in wordlive's own `[mcp]` extra: wordlive releases
     # up to 0.19.0 declare an uncapped `mcp>=1.2`, and mcp 2.x removed the
     # `mcp.server.fastmcp` module the server imports.

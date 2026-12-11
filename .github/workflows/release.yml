@@ -1,16 +1,27 @@
 name: release
 
 # Push a version tag to publish:  git tag v0.8.0 && git push origin v0.8.0
+#
+# Run manually (workflow_dispatch) with an existing tag to redo ONLY the MCP
+# registry publish for that release — e.g. after fixing server.json on main.
+# PyPI and the GitHub Release are immutable, so the other jobs never rerun.
 on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to (re)publish to the MCP registry, e.g. v0.20.0"
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -162,9 +173,16 @@ jobs:
   # (https://registry.modelcontextprotocol.io). The registry hosts no artifacts —
   # it points at the PyPI release and the .mcpb asset from the GitHub Release, so
   # this runs last, after both exist.
+  #
+  # On a manual run the jobs above are skipped (they hang off `build`), and this
+  # one publishes the dispatched ref's server.json for the release named by the
+  # `tag` input.
   mcp-registry:
     needs: [pypi-publish, github-release]
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.github-release.result == 'success') }}
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     permissions:
       # OIDC is how `mcp-publisher login github-oidc` proves we own the
       # `io.github.thomas-villani/*` namespace. No secret required.
@@ -173,17 +191,26 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v8
-        with:
-          name: mcpb
-          path: mcpb-dist/
+      - name: Check the tag is a release tag
+        run: |
+          if ! printf '%s' "$RELEASE_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::'$RELEASE_TAG' is not a vX.Y.Z release tag."
+            exit 1
+          fi
+
+      # Hash the asset users actually download, straight from the GitHub Release
+      # (this also works on a manual run, where there is no build artifact).
+      - name: Download the released .mcpb bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern wordlive.mcpb --dir mcpb-dist
 
       # The registry re-fetches the PyPI JSON API to verify the `mcp-name:`
       # marker in our README. Publishing to PyPI is not instantly visible there,
       # so give it a moment rather than failing the whole release on a race.
       - name: Wait for the release to appear on PyPI
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
           for attempt in $(seq 1 20); do
             if curl -sfo /dev/null "https://pypi.org/pypi/wordlive/$version/json"; then
               echo "wordlive $version is live on PyPI (attempt $attempt)."
@@ -200,9 +227,9 @@ jobs:
       # repoint the download URL and versions at the tag being released.
       - name: Pin server.json to this release
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
           sha="$(sha256sum mcpb-dist/wordlive.mcpb | cut -d' ' -f1)"
-          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/wordlive.mcpb"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/wordlive.mcpb"
           jq --arg v "$version" --arg sha "$sha" --arg url "$url" '
             .version = $v
             | .packages |= map(

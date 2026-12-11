@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The MCP registry publish for 0.20.0 was rejected.** `server.json` gave the
+  `.mcpb` package a `registryBaseUrl`, which the registry refuses for MCPB
+  packages (the full download URL in `identifier` is the whole address);
+  `mcp-publisher validate` does not catch it, only the publish does. The field is
+  removed, and the release workflow can now be run manually with a tag to redo
+  just the registry publish for an existing release.
+
 ## [0.20.0] - 2026-12-11
 
 ### Fixed
