@@ -15,6 +15,10 @@ site/
 # Packed MCP bundle (a release artifact, built from mcpb/ with `mcpb pack`)
 *.mcpb
 
+# The bundle's lockfile is generated at release time, after the PyPI publish (it
+# pins the just-published wordlive, so a checked-in copy would always be stale)
+mcpb/uv.lock
+
 # Personal notes
 notes.md
 
