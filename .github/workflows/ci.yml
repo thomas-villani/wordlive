@@ -15,8 +15,8 @@ concurrency:
 
 env:
   # Use the interpreter from actions/setup-python instead of letting uv download
-  # a managed CPython. setup-python's prerelease support is what makes the 3.15
-  # (alpha) job installable; UV_PYTHON_PREFERENCE keeps uv on that interpreter.
+  # a managed CPython, so every matrix job tests exactly the interpreter it names;
+  # UV_PYTHON_PREFERENCE keeps uv on that interpreter.
   UV_PYTHON_PREFERENCE: only-system
 
 jobs:
@@ -54,8 +54,6 @@ jobs:
   test:
     name: test (py${{ matrix.python-version }} on ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    # 3.15 is a prerelease — let it run for early warning without failing the build.
-    continue-on-error: ${{ matrix.python-version == '3.15' }}
     strategy:
       fail-fast: false
       matrix:
@@ -75,13 +73,14 @@ jobs:
             python-version: '3.13'
           - os: windows-latest
             python-version: '3.14'
+          - os: windows-latest
+            python-version: '3.15'
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-          allow-prereleases: true
 
       - uses: astral-sh/setup-uv@v10.3.3
         with:

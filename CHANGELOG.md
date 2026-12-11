@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-11
+
 ### Fixed
 - **The MCP server failed to start on a fresh install** (the `.mcpb` bundle in
   Claude Desktop, the registry's `uvx` entry, or a new `pip install
@@ -17,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   was misleading since the extra was installed. The extra
   is now `mcp>=1.2,<2`; the 1.x line is still maintained upstream. If you are
   stuck on an affected install, run `pip install "mcp<2"`.
+- **README's `uvx` MCP snippet was not runnable.** It showed
+  `{"command": "uvx wordlive[mcp,snapshot]"}` — a command and its argument
+  crammed into one field, and pointing at the `wordlive` CLI rather than the
+  server. Corrected to the `command` / `args` split that `install-mcp` writes,
+  which with the new subcommand is `uvx "wordlive[mcp,snapshot]" mcp`.
 
 ### Changed
 - **The `.mcpb` bundle now ships a `uv.lock`**, so an installed bundle runs the
@@ -34,6 +41,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   curated sampler linking to the full [CLI reference](docs/cli.md). The
   linter/regularizer gets its own top-level showcase ("Tidy an entire document in
   one command") instead of two uncommented lines mid-wall.
+- **Python 3.15 is a fully supported version.** It has gone final, so its CI job
+  is no longer allowed to fail, Windows is tested on it alongside Linux, and the
+  package carries the `Programming Language :: Python :: 3.15` classifier.
 
 ### Added
 - **`wordlive mcp` — the stdio MCP server as a CLI subcommand.** Identical to
@@ -62,7 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   package argument, so a client that builds `uvx {runtimeArgs} {identifier}
   {packageArgs}` gets a working command line.
 - **Privacy policy** (`docs/privacy.md`, published at
-  <https://thomas-villani.github.io/wordlive/privacy/>), summarised in a
+  <https://thomas-villani.github.io/wordlive/privacy/>), summarized in a
   "Privacy Policy" section in `README.md` and `mcpb/README.md` and declared as
   `privacy_policies` in `mcpb/manifest.json`. wordlive makes no network calls and
   keeps no data; saying so explicitly is also a hard gate for Anthropic's
@@ -73,13 +83,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reverts the pass) and `demo_agent_showcase.py` (an agent builds a styled brief
   and leaves a review comment). A folder README covers recording setup and
   where the resulting GIFs land.
-
-### Fixed
-- **README's `uvx` MCP snippet was not runnable.** It showed
-  `{"command": "uvx wordlive[mcp,snapshot]"}` — a command and its argument
-  crammed into one field, and pointing at the `wordlive` CLI rather than the
-  server. Corrected to the `command` / `args` split that `install-mcp` actually
-  writes: `uvx --from "wordlive[mcp,snapshot]" wordlive-mcp`.
 
 ## [0.19.0] - 2026-07-15
 
@@ -1726,7 +1729,8 @@ v0–v0.8 development line bundled here:
   trusted-publishing on tag push.
 
 
-[Unreleased]: https://github.com/thomas-villani/wordlive/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/thomas-villani/wordlive/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/thomas-villani/wordlive/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/thomas-villani/wordlive/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/thomas-villani/wordlive/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/thomas-villani/wordlive/compare/v0.16.1...v0.17.0
