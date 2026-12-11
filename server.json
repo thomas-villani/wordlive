@@ -39,7 +39,6 @@
     },
     {
       "registryType": "mcpb",
-      "registryBaseUrl": "https://github.com",
       "identifier": "https://github.com/thomas-villani/wordlive/releases/download/v0.20.0/wordlive.mcpb",
       "version": "0.20.0",
       "fileSha256": "2554d0fc9117a3575a38a1c682446e103d56bd6b24d354710a5c3ed5445904ef",
