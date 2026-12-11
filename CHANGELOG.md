@@ -44,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Python 3.15 is a fully supported version.** It has gone final, so its CI job
   is no longer allowed to fail, Windows is tested on it alongside Linux, and the
   package carries the `Programming Language :: Python :: 3.15` classifier.
+  `uv.lock` moves to pywin32 312, the first release with 3.15 wheels.
 
 ### Added
 - **`wordlive mcp` — the stdio MCP server as a CLI subcommand.** Identical to
