@@ -6,8 +6,15 @@ server in one click, no JSON editing.
 
 The bundle carries no wordlive code: `manifest.json` + `pyproject.toml` declare a
 dependency on the published `wordlive[mcp,snapshot]` package, and `src/server.py`
-is a thin launcher. At load time Claude Desktop's `uv` runtime resolves and runs
+is a thin launcher. At load time Claude Desktop's `uv` runtime installs and runs
 `wordlive-mcp` from PyPI.
+
+A released bundle also carries a `uv.lock`, which is **generated, not checked in**
+(it is in `.gitignore`). It pins every dependency to an exact version and hash, so
+an installed bundle keeps running the versions it was released with instead of
+re-resolving against whatever PyPI serves that day. The release workflow writes it
+after the PyPI publish, because it has to pin the wordlive version that was just
+published.
 
 ## Requirements
 
@@ -41,9 +48,21 @@ Full text: <https://thomas-villani.github.io/wordlive/privacy/> (also declared a
 
 ```bash
 npm install -g @anthropic-ai/mcpb   # one-time
+uv lock                              # writes uv.lock; pins the newest wordlive on PyPI
 mcpb validate manifest.json
 mcpb pack . wordlive.mcpb            # from this dir (bare `mcpb pack` names it mcpb.mcpb)
 ```
+
+Don't skip `uv lock`: a bundle packed without `uv.lock` still works, but it
+resolves fresh on each install. A local `.venv/` that `uv` may create here is
+excluded by `.mcpbignore`.
+
+## Why `mcp` is capped below 2
+
+The server imports `mcp.server.fastmcp`, which `mcp` 2.0 removed (FastMCP became
+`MCPServer`). wordlive releases up to 0.19.0 declared an uncapped `mcp>=1.2`, so
+their bundles broke on a fresh install once 2.0 shipped. The cap is repeated in
+this `pyproject.toml` so the bundle is safe whichever wordlive release it pulls.
 
 The bundle version is kept in lock-step with the package by `bump-my-version`
 (see `[tool.bumpversion]` in the root `pyproject.toml`): a release bumps

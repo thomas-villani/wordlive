@@ -41,10 +41,20 @@ jobs:
           name: dist
           path: dist/
 
+  # Packed AFTER the PyPI publish, on purpose: the bundle ships a `uv.lock`, and
+  # that lock has to pin the wordlive release this tag just published. Without a
+  # lock the uv runtime resolves fresh on every user's machine, so a breaking
+  # release of any dependency reaches installed bundles at once (mcp 2.0 did
+  # exactly that: it removed `mcp.server.fastmcp`).
   build-mcpb:
+    needs: pypi-publish
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.3.2
+        with:
+          version: "0.11.17"
 
       - uses: actions/setup-node@v7
         with:
@@ -61,12 +71,43 @@ jobs:
             exit 1
           fi
 
+      - name: Lock the bundle against the just-published release
+        # `mcpb/pyproject.toml` requires `wordlive[mcp,snapshot]>=<tag>`, so the
+        # resolve fails until PyPI's index serves the new version; retry until it
+        # does. The lock is universal, so resolving on Linux still records the
+        # Windows-only pywin32 wheels.
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          for attempt in $(seq 1 30); do
+            if uv lock --refresh --directory mcpb; then
+              break
+            fi
+            if [ "$attempt" = 30 ]; then
+              echo "::error::wordlive $tag never became resolvable from PyPI."
+              exit 1
+            fi
+            echo "wordlive $tag not on the index yet (attempt $attempt); retrying in 20s"
+            sleep 20
+          done
+          locked() { grep -A1 "^name = \"$1\"$" mcpb/uv.lock | sed -n 's/^version = "\(.*\)"$/\1/p'; }
+          echo "locked wordlive: $(locked wordlive)"
+          echo "locked mcp:      $(locked mcp)"
+          if [ "$(locked wordlive)" != "$tag" ]; then
+            echo "::error::mcpb/uv.lock pins wordlive $(locked wordlive), expected $tag."
+            exit 1
+          fi
+          case "$(locked mcp)" in
+            1.*) ;;
+            *) echo "::error::mcpb/uv.lock pins mcp $(locked mcp); the server needs mcp 1.x."; exit 1 ;;
+          esac
+
       - name: Build the .mcpb bundle
         working-directory: mcpb
         run: |
           npm install -g @anthropic-ai/mcpb
           mcpb validate manifest.json
           mcpb pack . wordlive.mcpb
+          unzip -l wordlive.mcpb | grep -q ' uv.lock$' || { echo "::error::uv.lock is missing from the packed bundle."; exit 1; }
 
       - uses: actions/upload-artifact@v7
         with:
@@ -92,7 +133,7 @@ jobs:
         uses: pypa/gh-action-pypi-publish@release/v1
 
   github-release:
-    needs: [pypi-publish, build-mcpb]
+    needs: build-mcpb
     runs-on: ubuntu-latest
     permissions:
       contents: write   # to create the Release and upload assets
