@@ -301,7 +301,7 @@ def build_server(worker: Worker | None = None, policy: PathPolicy | None = None)
         col: int | None = None,
         rows: int | None = None,
         cols: int | None = None,
-        data: list[Any] | None = None,
+        data: list[Any] | dict[str, Any] | None = None,
         header: bool | None = None,
         heading: str | bool | None = None,
         body: list[Any] | str | None = None,

@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from bisect import bisect_left
+from collections.abc import Callable
 from dataclasses import dataclass
 
 _QUOTE_FOLDS = {
@@ -160,6 +162,24 @@ class Match:
     end: int
     text: str
     replacement: str | None = None
+
+
+def utf16_offset_map(text: str) -> Callable[[int], int]:
+    """Return a function mapping a Python index into `text` to a UTF-16 offset.
+
+    Word positions count UTF-16 code units, Python string indexes count code
+    points. The two agree until the text holds an astral-plane character (an
+    emoji, or the math-italic letters Word builds an equation out of — `𝐿`,
+    `𝑃`), each of which is one index but *two* positions. Every match offset
+    after one must be widened by the astral characters before it, or the
+    `range:START-END` a `find` hands back lands short by that many characters.
+
+    The common all-BMP case costs one scan and returns the identity.
+    """
+    astral = [i for i, ch in enumerate(text) if ord(ch) > 0xFFFF]
+    if not astral:
+        return lambda index: index
+    return lambda index: index + bisect_left(astral, index)
 
 
 # `find`/`find_replace` matching modes. `fuzzy` is the historical default

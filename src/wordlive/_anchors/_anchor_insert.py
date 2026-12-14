@@ -652,6 +652,13 @@ class AnchorInsertMixin(AnchorCore):
                 # a plain document Range at the anchor's edge is correct (unlike
                 # insert_field, which can target a footer's own story).
                 pos = int(rng.Start) if where == "before" else int(rng.End)
+                if where == "after" and pos > int(rng.Start):
+                    # A paragraph-shaped anchor (`para:N`, `heading:N`) ends
+                    # *after* its paragraph mark, so its End is the start of the
+                    # next paragraph — the mark would land on the following
+                    # heading. Step back inside the mark.
+                    if str(rng.Text or "").endswith(("\r", "\n")):
+                        pos -= 1
                 insert_rng = self._doc.com.Range(pos, pos)
                 coll = getattr(self._doc.com, attr)
                 # Positional args: an empty Reference auto-numbers, and the
