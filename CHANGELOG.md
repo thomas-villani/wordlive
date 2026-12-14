@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`delete_note` — remove a footnote or endnote from the CLI, `exec` and MCP.**
+  `wordlive delete-note --anchor-id footnote:N`, the `delete_note` exec op and
+  the `word_write` command of the same name delete a note's reference mark and
+  body together. Until now only the Python API (`Footnote.delete()`) could, so
+  a misplaced note could not be removed through the tools.
+
 ### Fixed
 - **The MCP registry publish for 0.20.0 was rejected.** `server.json` gave the
   `.mcpb` package a `registryBaseUrl`, which the registry refuses for MCPB

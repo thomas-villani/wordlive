@@ -90,6 +90,40 @@ def insert_endnote_cmd(ctx: click.Context, anchor_id: str, text: str, before: bo
     _run(ctx, go)
 
 
+@click.command(name="delete-note")
+@click.option(
+    "--anchor-id",
+    "anchor_id",
+    required=True,
+    help="The note to remove (footnote:N or endnote:N).",
+)
+@click.pass_context
+def delete_note_cmd(ctx: click.Context, anchor_id: str) -> None:
+    """Delete a footnote or endnote — its reference mark and body (atomic-undo)."""
+
+    def go() -> None:
+        from ..._notes import Endnote, Footnote
+        from ...exceptions import OpError
+
+        with attach() as word:
+            doc = _pick_doc(word, ctx.obj["doc_name"])
+            note = doc.anchor_by_id(anchor_id)
+            if not isinstance(note, (Footnote, Endnote)):
+                raise OpError(
+                    f"{anchor_id!r} is not a note; delete-note needs a "
+                    "footnote:N or endnote:N anchor"
+                )
+            with doc.edit(f"CLI: delete note {anchor_id}"):
+                note.delete()
+            emit(
+                {"ok": True, "anchor_id": anchor_id},
+                as_text=not ctx.obj["as_json"],
+                text=f"deleted {anchor_id}",
+            )
+
+    _run(ctx, go)
+
+
 @click.command(name="insert-toc")
 @click.option(
     "--anchor-id",

@@ -540,6 +540,8 @@ def build_server(worker: Worker | None = None, policy: PathPolicy | None = None)
         delete_variable {name} — delete a document variable ·
         insert_footnote {anchor_id,text,[before]} / insert_endnote {anchor_id,text,[before]} —
             a note anchored to a range; the new footnote:N/endnote:N is in result ·
+        delete_note {anchor_id=footnote:N|endnote:N} — remove a note (reference mark and
+            body); later notes renumber, so re-read footnotes/endnotes before deleting another ·
         insert_toc {[anchor_id=start],levels=[upper,lower],use_heading_styles,hyperlinks,[before]} —
             a table of contents; run update_fields after to populate page numbers ·
         add_bookmark {name,anchor_id} — create a named bookmark over an anchor's range ·
@@ -934,6 +936,7 @@ def build_server(worker: Worker | None = None, policy: PathPolicy | None = None)
           insert_field {anchor_id,kind,[text,before]} · update_fields {} · set_page_setup {section,[margins,*_margin,gutter,orientation,paper_size,columns,column_spacing]} ·
           regularize {[rules],[within],[profile],[dry_run],[allow_content]} — apply the fixable word_read lint findings in one atomic step (targeted, idempotent); profile enables policy-rule fixes (justify, line-spacing, numeric-column alignment); formatting fixes apply by default, content-changing fixes (insert caption/notice, delete stray para, strip watermark) are withheld into `deferred` unless allow_content=true; returns {applied,skipped,deferred,findings} ·
           insert_footnote/insert_endnote {anchor_id,text,[before]} — returns the new footnote:N/endnote:N in outputs ·
+          delete_note {anchor_id=footnote:N|endnote:N} — remove a note (mark and body); later notes renumber ·
           insert_toc {anchor_id,[levels=[upper,lower],use_heading_styles,hyperlinks,before]} — update_fields after to fill page numbers ·
           add_bookmark {name,anchor_id} · pin {anchor_id,[name]} — durable pin:CODE handle that
             survives renumbering · pin_outline {[levels]} — pin every heading, returns {heading:N: pin:CODE} ·

@@ -92,7 +92,7 @@ not-a-heading, the nearest heading, and a nudge to pin).
 - `wordlive drop-cap --anchor-id ID [--position dropped|margin|none] [--lines 3] [--distance 2pt] [--font Georgia]` — the editorial oversized initial letter on a paragraph (a real Word DropCap, so the body text wraps around it natively). `--position none` removes it.
 - `wordlive insert-break --anchor-id ID [--kind page|column|section_next|section_continuous] [--before | --after]` — an **explicit** one-off page/column/section break (the discoverable replacement for a literal form-feed paragraph). `--kind` defaults to `page`. Section breaks start a new section that can carry its own headers/footers + page setup. For a break that follows a *style*, prefer `format-paragraph --page-break-before`.
 - `wordlive insert-field --anchor-id ID --kind page|numpages|date|time|filename|author|title|field [--text "RAW CODE"] [--before | --after]` — a **self-updating** field; put page numbers in a footer (`--anchor-id footer:1:primary --kind page`). `--kind field` takes a raw field code via `--text`. Refresh stale fields with `wordlive update-fields`.
-- `wordlive insert-footnote --anchor-id ID --text "…"` · `wordlive insert-endnote --anchor-id ID --text "…"` — attach a footnote/endnote to a range; reports the new `footnote:N`/`endnote:N`. List them with `wordlive footnotes` / `wordlive endnotes`.
+- `wordlive insert-footnote --anchor-id ID --text "…"` · `wordlive insert-endnote --anchor-id ID --text "…"` — attach a footnote/endnote to a range; reports the new `footnote:N`/`endnote:N`. List them with `wordlive footnotes` / `wordlive endnotes`; remove one with `wordlive delete-note --anchor-id footnote:N` (later notes renumber).
 - `wordlive insert-toc [--anchor-id start] [--levels 1-3] [--no-heading-styles] [--no-hyperlinks]` — insert a table of contents from the headings. Page numbers fill in after `wordlive update-fields` (or `snapshot`).
 - `wordlive table-of-figures [--anchor-id start] [--label Figure] [--no-label] [--no-hyperlinks]` — a table of figures from the captions of one `--label` (`Figure`/`Table`/`Equation`/custom). Page numbers fill in after `update-fields`.
 - **Back-of-book index** (two steps): `wordlive mark-index-entry --anchor-id ID --entry "topic"` (use `"main:sub"` to nest; `--cross-reference X` for a "see X") marks the entries, then `wordlive insert-index [--anchor-id end] [--columns 2] [--run-in]` builds the index from them. Page numbers fill in after `update-fields`.
@@ -325,7 +325,7 @@ Ops (the full vocabulary — every CLI verb above has one): `write_bookmark`,
 `replace`,
 `find_replace`, `apply_style`, `format_paragraph`, `format_run`, `set_shading`,
 `set_borders`, `drop_cap`, `add_tab_stop`, `add_style`, `set_style`, `insert_field`,
-`set_page_setup`, `update_fields`, `regularize`, `insert_footnote`, `insert_endnote`,
+`set_page_setup`, `update_fields`, `regularize`, `insert_footnote`, `insert_endnote`, `delete_note`,
 `insert_toc`, `add_bookmark`, `pin`, `pin_outline`, `add_hyperlink`, `set_hyperlink`,
 `insert_cross_reference`,
 `insert_caption`, `create_content_control`, `set_cc_properties`, `set_cc_items`,
