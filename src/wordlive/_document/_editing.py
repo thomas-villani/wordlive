@@ -249,6 +249,24 @@ class EditingMixin(DocumentCore):
         # Drop the internal replacement key; the documented payload is 4 keys.
         return [{k: v for k, v in m.items() if k != "_replacement"} for m in to_apply]
 
+    def _new_paragraph_style(self, style: str | None) -> Any:
+        """Resolve the style for a paragraph `append_paragraph`/`prepend_paragraph` adds.
+
+        A named `style` must exist (`StyleNotFoundError` otherwise). With no
+        `style`, pin ``Normal`` instead of letting the new paragraph clone its
+        neighbor: Word copies the adjacent paragraph's style into a split-off
+        paragraph, so body text appended after a `Heading 2` (or after an
+        equation) silently became another heading / equation paragraph,
+        corrupting the outline and shifting every `heading:N`. Same rule as
+        `Anchor.insert_paragraph_after` / `insert_block`. Falls back to no style
+        only if the document somehow lacks ``Normal``.
+        """
+        if style is not None:
+            return self.styles[style]
+        if "Normal" in self.styles:
+            return self.styles["Normal"]
+        return None
+
     def prepend(self, text: str) -> None:
         """Prepend `text` to the very start of the document, inline (no new paragraph).
 
@@ -269,13 +287,14 @@ class EditingMixin(DocumentCore):
         — for a title, a banner, or a disclaimer above everything else. `text`
         may contain `\\r` / `\\n` to prepend several paragraphs at once. If
         `style` is given it must name a style defined in the document, otherwise
-        `StyleNotFoundError` is raised before any text is inserted. Wrap in
-        `doc.edit(...)` for atomic undo. Not idempotent.
+        `StyleNotFoundError` is raised before any text is inserted; with no
+        `style` the new paragraph is ``Normal`` rather than a copy of the first
+        paragraph's style. Wrap in `doc.edit(...)` for atomic undo. Not idempotent.
 
         Equivalent to `insert_paragraph_before(text, style=style)` on the
         document's first paragraph.
         """
-        style_obj = self.styles[style] if style is not None else None  # validate early
+        style_obj = self._new_paragraph_style(style)  # validate early
         with _com.translate_com_errors():
             doc_com = self._doc
             # The start has no terminal-mark complication: write "<text><break>"
@@ -310,13 +329,15 @@ class EditingMixin(DocumentCore):
         bottom up. `text` may contain `\\r` / `\\n` to append several paragraphs
         at once. If `style` is given it must name a style defined in the
         document, otherwise `StyleNotFoundError` is raised before any text is
-        inserted. Wrap in `doc.edit(...)` for atomic undo. Not idempotent —
-        each call adds another paragraph.
+        inserted; with no `style` the new paragraph is ``Normal`` rather than a
+        copy of the last paragraph's style (pass `style` to continue a list or
+        match the surroundings). Wrap in `doc.edit(...)` for atomic undo. Not
+        idempotent — each call adds another paragraph.
 
         Equivalent to calling `insert_paragraph_after(text, style=style)` on the
         document's last paragraph, without having to locate it first.
         """
-        style_obj = self.styles[style] if style is not None else None  # validate early
+        style_obj = self._new_paragraph_style(style)  # validate early
         with _com.translate_com_errors():
             doc_com = self._doc
             doc_end = int(doc_com.Content.End)

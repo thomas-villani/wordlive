@@ -784,7 +784,10 @@ Append text to the very end of the document — the high-level "end of doc"
 helper, no anchor needed. `--paragraph` (the default) makes `text` a new final
 paragraph; `--inline` continues the document's last paragraph instead. This is
 exactly `insert --anchor-id end --text "…"` (the `end` anchor names the
-position past the last paragraph), spelled as its own verb.
+position past the last paragraph), spelled as its own verb. Without `--style`
+the new paragraph is `Normal` — it does not copy the style of the paragraph next
+to it, so appending after a heading gives body text; pass `--style` to continue a
+list or match the surroundings.
 
 ```bash
 $ wordlive append --text "Closing note added by automation."

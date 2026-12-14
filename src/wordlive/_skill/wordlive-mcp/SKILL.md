@@ -201,6 +201,7 @@ The full op vocabulary (every `word_write` capability has one):
 `indent_list`, `outdent_list`, `write_header`, `write_footer`.
 (`append` / `prepend` add a new final / first **paragraph** and take `text` +
 optional `style`; `append_paragraph` / `prepend_paragraph` are explicit synonyms.
+With no `style` the paragraph is `Normal`, never a copy of its neighbor's style.
 `append_inline` / `prepend_inline` instead **continue** the last / first paragraph
 and take `text` only.) The `word_exec` tool description carries each op's fields.
 

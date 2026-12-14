@@ -482,7 +482,8 @@ def build_server(worker: Worker | None = None, policy: PathPolicy | None = None)
         replace_section {anchor_id=heading:N, body | markdown} — rewrite a heading's body
             (up to the next same-or-higher heading), keeping the heading; one of body/markdown ·
         delete_paragraph {anchor_id} — remove the paragraph(s) at an anchor, mark included ·
-        append/prepend {text,[style]} — new final/first paragraph; pass paragraph=false
+        append/prepend {text,[style]} — new final/first paragraph (Normal unless style is
+            given — it does not copy the neighboring paragraph's style); pass paragraph=false
             to continue the adjacent paragraph inline (an inline append takes no style) ·
         replace {text, find|anchor_id, [all,occurrence,in_anchor,mode=fuzzy|literal|regex]} ·
         write_bookmark/write_cc {name,text} · apply_style {anchor_id,name} ·
@@ -907,7 +908,7 @@ def build_server(worker: Worker | None = None, policy: PathPolicy | None = None)
             structure (#/##/### headings, -/* bullets, 1. numbers, paragraphs, inline **bold**/*italic*) ·
           replace_section {anchor_id=heading:N, body|markdown} — rewrite a heading's body, keep the heading ·
           delete_paragraph {anchor_id} — remove the paragraph(s) at an anchor, mark included ·
-          append {text,[style]} / prepend {text,[style]} — new final/first paragraph ·
+          append {text,[style]} / prepend {text,[style]} — new final/first paragraph (Normal unless style given) ·
           append_inline {text} / prepend_inline {text} — continue the last/first paragraph (NO style) ·
           append_paragraph / prepend_paragraph — explicit synonyms of append/prepend ·
           replace {anchor_id,text} · find_replace {find,text,[all,occurrence,in]} ·
