@@ -190,6 +190,18 @@ def test_cli_footnotes_list(fake_word):
     assert rows[0]["text"] == "A seeded footnote."
 
 
+def test_insert_footnote_after_paragraph_stays_inside_its_mark(fake_word):
+    # A paragraph range ends *after* its mark, so End is the next paragraph's
+    # start; the reference must land before the mark, not on the next heading.
+    with wordlive.attach() as word:
+        doc = word.documents.active
+        para = doc.paragraphs[1]
+        rng = para.com
+        assert str(rng.Text).endswith("\r")
+        note = para.insert_footnote("x")
+        assert int(note._note().Reference.Start) == int(rng.End) - 1
+
+
 # --- delete_note: exec op, CLI verb, MCP command --------------------------------
 
 

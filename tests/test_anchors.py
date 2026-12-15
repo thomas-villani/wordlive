@@ -294,6 +294,26 @@ def test_from_com_error_other_is_com_error():
     assert isinstance(classified, ComError)
 
 
+def test_from_com_error_keeps_inner_scode_when_description_is_empty():
+    """Excel's bare E_FAIL arrives with no description; the scode is all we get."""
+    from wordlive.exceptions import from_com_error
+
+    class _FakeComError(Exception):
+        def __init__(self) -> None:
+            super().__init__("Exception occurred.")
+            self.args = (
+                -2147352567,
+                "Exception occurred.",
+                (0, None, None, None, 0, -2147467259),
+                None,
+            )
+
+    classified = from_com_error(_FakeComError())
+    assert isinstance(classified, ComError)
+    assert classified.hresult == -2147352567
+    assert str(classified) == "HRESULT 0x80020009 (scode 0x80004005)"
+
+
 # ---------------------------------------------------------------------------
 # anchor_by_id (v0.1)
 # ---------------------------------------------------------------------------

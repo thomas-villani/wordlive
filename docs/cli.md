@@ -1910,6 +1910,9 @@ $ wordlive insert-footnote --anchor-id range:120-140 --text "See appendix B."
 {"ok": true, "anchor_id": "range:120-140", "footnote": 1, "note_id": "footnote:1"}
 ```
 
+On a `para:N` / `heading:N` anchor the reference goes at the end of that
+paragraph's text, before its paragraph mark.
+
 ### `delete-note --anchor-id footnote:N|endnote:N`
 
 ```

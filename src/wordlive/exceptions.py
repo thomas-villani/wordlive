@@ -232,6 +232,7 @@ def _decode_com_error(exc: Any) -> tuple[int | None, str | None, str]:
     args: tuple[Any, ...] = getattr(exc, "args", ()) or ()
     hresult: int | None = None
     description: str | None = None
+    scode: int | None = None
     message = str(exc)
 
     if len(args) >= 1 and isinstance(args[0], int):
@@ -243,14 +244,23 @@ def _decode_com_error(exc: Any) -> tuple[int | None, str | None, str]:
             scode = exc_info[5] if len(exc_info) > 5 else None
         except (TypeError, IndexError):
             description, scode = None, None
+        if not isinstance(scode, int) or isinstance(scode, bool):
+            scode = None
         if scode is not None and hresult is None:
-            hresult = scode
+            hresult, scode = scode, None
 
     parts = []
     if description:
         parts.append(description.strip())
     if hresult is not None:
-        parts.append(f"HRESULT 0x{hresult & 0xFFFFFFFF:08X}")
+        code = f"HRESULT 0x{hresult & 0xFFFFFFFF:08X}"
+        # DISP_E_EXCEPTION (0x80020009) is only the envelope: the server's own
+        # failure code rides in excepinfo's scode. Office often leaves the
+        # description empty (Excel's bare E_FAIL), so without the scode the
+        # message would be the envelope alone — nothing to diagnose from.
+        if scode and (scode & 0xFFFFFFFF) != (hresult & 0xFFFFFFFF):
+            code += f" (scode 0x{scode & 0xFFFFFFFF:08X})"
+        parts.append(code)
     if parts:
         message = " — ".join(parts)
     return hresult, description, message
