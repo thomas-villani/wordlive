@@ -91,3 +91,14 @@ def test_start_anchor_set_text_prepends(fake_word):
 def test_start_anchor_text_is_empty(fake_word):
     with wordlive.attach() as word:
         assert word.documents.active.start.text == ""
+
+
+def test_prepend_paragraph_without_style_pins_normal(fake_word):
+    # The new first paragraph must not clone the old first paragraph's style.
+    with wordlive.attach() as word:
+        doc = word.documents.active
+        normal = doc.styles["Normal"].com
+        with doc.edit("prepend"):
+            doc.prepend_paragraph("DRAFT")
+    styled = fake_word.ActiveDocument.Range(0, 5)
+    assert styled.Style == normal

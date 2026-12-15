@@ -95,3 +95,15 @@ def test_end_anchor_text_is_empty(fake_word):
     with wordlive.attach() as word:
         # The end position holds no content — a zero-width range reads "".
         assert word.documents.active.end.text == ""
+
+
+def test_append_paragraph_without_style_pins_normal(fake_word):
+    # Word clones the last paragraph's style into a split-off paragraph, so an
+    # unstyled append after a heading used to come out as another heading.
+    with wordlive.attach() as word:
+        doc = word.documents.active
+        normal = doc.styles["Normal"].com
+        with doc.edit("append"):
+            doc.append_paragraph("Body")
+    styled = fake_word.ActiveDocument.Range(35, 39)
+    assert styled.Style == normal

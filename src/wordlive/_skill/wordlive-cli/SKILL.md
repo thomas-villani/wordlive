@@ -347,7 +347,8 @@ Ops (the full vocabulary — every CLI verb above has one): `write_bookmark`,
 `outdent_list`, `write_header`, `write_footer`.
 (`append` / `prepend` add a new final / first **paragraph** and take `text` +
 optional `style`, no anchor — `append_paragraph` / `prepend_paragraph` are
-explicit synonyms. `append_inline` / `prepend_inline` instead **continue** the
+explicit synonyms. With no `style` the paragraph is `Normal`, never a copy of its
+neighbor's style. `append_inline` / `prepend_inline` instead **continue** the
 last / first paragraph and take `text` only — no `style`. `insert_paragraph`
 takes `text` **or** `runs` (`[{text,bold?,italic?,underline?,code?,style?}]`) for
 inline formatting; `insert_block` takes `anchor_id` + `items` (each a string or
