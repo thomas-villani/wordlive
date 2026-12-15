@@ -94,6 +94,7 @@ OP_REQUIRED_FIELDS: dict[str, tuple[str, ...]] = {
     "regularize": (),
     "insert_footnote": ("anchor_id", "text"),
     "insert_endnote": ("anchor_id", "text"),
+    "delete_note": ("anchor_id",),
     "insert_toc": ("anchor_id",),
     "add_bookmark": ("name", "anchor_id"),
     "pin": ("anchor_id",),
@@ -363,6 +364,7 @@ OP_OPTIONAL_FIELDS: dict[str, tuple[str, ...]] = {
     "regularize": ("rules", "within", "profile", "dry_run", "allow_content"),
     "insert_footnote": _WHERE_FIELDS,
     "insert_endnote": _WHERE_FIELDS,
+    "delete_note": (),
     "insert_toc": ("levels", "use_heading_styles", "hyperlinks", *_WHERE_FIELDS),
     "add_bookmark": (),
     "pin": ("name",),
@@ -939,6 +941,16 @@ def apply_op(doc: Document, op: dict[str, Any]) -> dict[str, Any] | None:
             op["text"], where=("before" if op_before(op) else "after")
         )
         return {"endnote": note.index, "anchor_id": note.anchor_id}
+    elif kind == "delete_note":
+        from ._notes import Endnote, Footnote  # lazy: avoid an _ops → _anchors import cycle
+
+        target = doc.anchor_by_id(op["anchor_id"])
+        if not isinstance(target, (Footnote, Endnote)):
+            raise OpError(
+                f"{op['anchor_id']!r} is not a note; delete_note needs a "
+                "footnote:N or endnote:N anchor"
+            )
+        target.delete()
     elif kind == "insert_toc":
         kwargs = {k: op[k] for k in ("levels", "use_heading_styles", "hyperlinks") if k in op}
         doc.anchor_by_id(op["anchor_id"]).insert_toc(

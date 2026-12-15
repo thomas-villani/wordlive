@@ -62,6 +62,7 @@ def exec_(ctx: click.Context, script: Path | None, ops_inline: str | None) -> No
     replace, find_replace, apply_style, format_paragraph,
     format_run, set_shading, set_borders, drop_cap, add_tab_stop, add_style, set_style,
     insert_field, set_page_setup, update_fields, regularize, insert_footnote, insert_endnote,
+    delete_note,
     insert_toc, add_bookmark, pin, pin_outline, add_hyperlink, set_hyperlink,
     insert_cross_reference,
     insert_caption, create_content_control, set_cc_properties, set_cc_items,

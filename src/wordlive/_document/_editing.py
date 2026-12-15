@@ -138,19 +138,47 @@ class EditingMixin(DocumentCore):
         cell) so the returned offsets stay exact even inside tables; see
         `_scope_segments`.
         """
-        segments = self._scope_segments(scope)
-        results: list[dict[str, Any]] = []
-        for base, haystack in segments:
-            for m in _findreplace.find_matches(haystack, text, mode=mode):
-                results.append(
+        return [
+            {k: v for k, v in m.items() if k != "_replacement"}
+            for m in self._locate(text, scope=scope, mode=mode)
+        ]
+
+    def _locate(
+        self,
+        text: str,
+        *,
+        scope: Anchor | None,
+        mode: str,
+        replacement: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Match `text` across the scope's segments, in document positions.
+
+        The shared core of `find` / `find_replace`: each payload is
+        `{anchor_id, start, end, text, _replacement}`. Match offsets are Python
+        string indexes into the segment text; Word positions are UTF-16 code
+        units, so they go through `utf16_offset_map` before being added to the
+        segment base (see there — an equation's math-italic letters are astral).
+        """
+        payloads: list[dict[str, Any]] = []
+        for base, haystack in self._scope_segments(scope):
+            matches = _findreplace.find_matches(haystack, text, mode=mode, replacement=replacement)
+            if not matches:
+                continue
+            pos = _findreplace.utf16_offset_map(haystack)
+            for m in matches:
+                start, end = base + pos(m.start), base + pos(m.end)
+                payloads.append(
                     {
-                        "anchor_id": f"range:{base + m.start}-{base + m.end}",
-                        "start": base + m.start,
-                        "end": base + m.end,
+                        "anchor_id": f"range:{start}-{end}",
+                        "start": start,
+                        "end": end,
                         "text": m.text,
+                        # Private to find_replace's write loop; stripped from
+                        # every returned payload.
+                        "_replacement": m.replacement,
                     }
                 )
-        return results
+        return payloads
 
     def find_replace(
         self,
@@ -195,19 +223,10 @@ class EditingMixin(DocumentCore):
         # Only `regex` needs the replacement at match time (per-hit backreference
         # expansion); `fuzzy`/`literal` apply the single `replace` to every match.
         repl_template = replace if mode == "regex" else None
-        segments = self._scope_segments(scope)
-        match_payloads: list[dict[str, Any]] = [
-            {
-                "anchor_id": f"range:{base + m.start}-{base + m.end}",
-                "start": base + m.start,
-                "end": base + m.end,
-                "text": m.text,
-                # Private to the write loop; stripped from the returned payloads.
-                "_replacement": m.replacement if m.replacement is not None else replace,
-            }
-            for base, haystack in segments
-            for m in _findreplace.find_matches(haystack, find, mode=mode, replacement=repl_template)
-        ]
+        match_payloads = self._locate(find, scope=scope, mode=mode, replacement=repl_template)
+        for m in match_payloads:
+            if m["_replacement"] is None:
+                m["_replacement"] = replace
         if not match_payloads:
             if not required:
                 return []

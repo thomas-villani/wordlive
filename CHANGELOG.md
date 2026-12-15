@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`delete_note` — remove a footnote or endnote from the CLI, `exec` and MCP.**
+  `wordlive delete-note --anchor-id footnote:N`, the `delete_note` exec op and
+  the `word_write` command of the same name delete a note's reference mark and
+  body together. Until now only the Python API (`Footnote.delete()`) could, so
+  a misplaced note could not be removed through the tools.
+
 ### Changed
 - **`append` / `prepend` without a `style` now add a `Normal` paragraph.** They
   used to let Word copy the neighboring paragraph's style, so body text appended
@@ -24,6 +31,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `mcp-publisher validate` does not catch it, only the publish does. The field is
   removed, and the release workflow can now be run manually with a tag to redo
   just the registry publish for an existing release.
+- **`find` / `find_replace` offsets drifted after an equation or an emoji.** Match
+  offsets were Python string indexes, but Word positions count UTF-16 code units,
+  so every astral-plane character before a match (the math-italic letters of a
+  built-up equation, an emoji) left the returned `range:START-END` one position
+  short. An edit aimed at such a range landed in the wrong place. Offsets are now
+  converted to UTF-16 positions.
+- **`insert_footnote` / `insert_endnote` on a paragraph or heading put the
+  reference mark at the start of the next paragraph.** A paragraph's range ends
+  after its paragraph mark; the reference now goes before the mark.
+- **MCP `word_write insert_chart` could not take `{label: value}` data.** The
+  `data` parameter's schema only allowed an array; it now also allows an object.
+- **A COM error with no description lost its real error code.** The message was
+  the bare envelope `HRESULT 0x80020009`; it now includes the server's own code,
+  e.g. `HRESULT 0x80020009 (scode 0x80004005)`.
 
 ## [0.20.0] - 2026-12-11
 
