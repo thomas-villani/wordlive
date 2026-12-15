@@ -295,6 +295,8 @@ def _build_write_op(command: str, p: dict[str, Any]) -> dict[str, Any]:
             "text": need("text"),
             "before": bool(p.get("before", False)),
         }
+    if command == "delete_note":
+        return {"op": "delete_note", "anchor_id": need("anchor_id")}
     if command == "insert_toc":
         op = {
             "op": "insert_toc",

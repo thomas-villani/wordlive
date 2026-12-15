@@ -131,7 +131,7 @@ its formatting siblings (`format_chart`, `format_axis`, `add_trendline`,
 `set_image_*` / `replace_shape_image` / `group_shapes` / `ungroup_shape` shape
 verbs, `insert_break`, `insert_field`, `update_fields`, `regularize`,
 `set_property`, `delete_property`, `set_variable`, `delete_variable`,
-`insert_footnote`, `insert_endnote`, `insert_toc`, `add_bookmark`, `pin`,
+`insert_footnote`, `insert_endnote`, `delete_note`, `insert_toc`, `add_bookmark`, `pin`,
 `pin_outline`, `add_hyperlink`, `set_hyperlink`, `insert_cross_reference`,
 `insert_caption`, `create_content_control`, `set_cc_properties`, `set_cc_items`,
 `mark_index_entry`, `insert_index`, `insert_table_of_figures`,
@@ -183,7 +183,7 @@ The full op vocabulary (every `word_write` capability has one):
 `replace`, `find_replace`, `apply_style`, `format_paragraph`, `format_run`,
 `set_shading`, `set_borders`, `drop_cap`, `add_tab_stop`, `add_style`,
 `set_style`, `insert_field`, `set_page_setup`, `update_fields`, `regularize`,
-`insert_footnote`, `insert_endnote`, `insert_toc`, `add_bookmark`, `pin`,
+`insert_footnote`, `insert_endnote`, `delete_note`, `insert_toc`, `add_bookmark`, `pin`,
 `pin_outline`, `add_hyperlink`, `set_hyperlink`, `insert_cross_reference`,
 `insert_caption`, `create_content_control`, `set_cc_properties`, `set_cc_items`,
 `mark_index_entry`, `insert_index`, `insert_table_of_figures`,
@@ -201,6 +201,7 @@ The full op vocabulary (every `word_write` capability has one):
 `indent_list`, `outdent_list`, `write_header`, `write_footer`.
 (`append` / `prepend` add a new final / first **paragraph** and take `text` +
 optional `style`; `append_paragraph` / `prepend_paragraph` are explicit synonyms.
+With no `style` the paragraph is `Normal`, never a copy of its neighbor's style.
 `append_inline` / `prepend_inline` instead **continue** the last / first paragraph
 and take `text` only.) The `word_exec` tool description carries each op's fields.
 

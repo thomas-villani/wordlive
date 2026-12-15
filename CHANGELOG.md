@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`delete_note` — remove a footnote or endnote from the CLI, `exec` and MCP.**
+  `wordlive delete-note --anchor-id footnote:N`, the `delete_note` exec op and
+  the `word_write` command of the same name delete a note's reference mark and
+  body together. Until now only the Python API (`Footnote.delete()`) could, so
+  a misplaced note could not be removed through the tools.
+
+### Changed
+- **`append` / `prepend` without a `style` now add a `Normal` paragraph.** They
+  used to let Word copy the neighboring paragraph's style, so body text appended
+  after a `Heading 2` became another heading (corrupting the outline and
+  `heading:N` ids), and text appended after an equation took the `Equation`
+  style. This matches `insert_paragraph_after`, `insert_block` and
+  `insert_markdown`. To continue a list or match the surroundings, pass `style`.
+  Applies to `Document.append_paragraph` / `prepend_paragraph`, the CLI verbs,
+  the `exec` ops and the MCP commands.
+
 ### Fixed
 - **The MCP registry publish for 0.20.0 was rejected.** `server.json` gave the
   `.mcpb` package a `registryBaseUrl`, which the registry refuses for MCPB

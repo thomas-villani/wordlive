@@ -784,7 +784,10 @@ Append text to the very end of the document — the high-level "end of doc"
 helper, no anchor needed. `--paragraph` (the default) makes `text` a new final
 paragraph; `--inline` continues the document's last paragraph instead. This is
 exactly `insert --anchor-id end --text "…"` (the `end` anchor names the
-position past the last paragraph), spelled as its own verb.
+position past the last paragraph), spelled as its own verb. Without `--style`
+the new paragraph is `Normal` — it does not copy the style of the paragraph next
+to it, so appending after a heading gives body text; pass `--style` to continue a
+list or match the surroundings.
 
 ```bash
 $ wordlive append --text "Closing note added by automation."
@@ -1908,6 +1911,24 @@ so you can edit or remove it later (`footnote:N` / `endnote:N` resolve through
 ```bash
 $ wordlive insert-footnote --anchor-id range:120-140 --text "See appendix B."
 {"ok": true, "anchor_id": "range:120-140", "footnote": 1, "note_id": "footnote:1"}
+```
+
+On a `para:N` / `heading:N` anchor the reference goes at the end of that
+paragraph's text, before its paragraph mark.
+
+### `delete-note --anchor-id footnote:N|endnote:N`
+
+```
+wordlive delete-note --anchor-id footnote:N [--doc DOC_NAME]
+```
+
+Remove a footnote or endnote — its reference mark in the text and its body
+together. The notes after it renumber, so re-list (`footnotes` / `endnotes`)
+before deleting another. Any other anchor kind is bad input (exit `1`).
+
+```bash
+$ wordlive delete-note --anchor-id footnote:1
+{"ok": true, "anchor_id": "footnote:1"}
 ```
 
 Failures: `1` bad input; `2` anchor not found; `3` Word busy.
@@ -3338,6 +3359,7 @@ Script shape:
 | `set_page_setup`       | `section`                                  | `margins`, `top_margin`, `bottom_margin`, `left_margin`, `right_margin`, `gutter`, `orientation`, `paper_size`, `columns`, `column_spacing` |
 | `insert_footnote`      | `anchor_id`, `text`                        | `where` or `before: true`         |
 | `insert_endnote`       | `anchor_id`, `text`                        | `where` or `before: true`         |
+| `delete_note`          | `anchor_id` (`footnote:N` / `endnote:N`)   | —                                 |
 | `insert_toc`           | `anchor_id`                                | `levels` (`[upper, lower]`), `use_heading_styles`, `hyperlinks`, `where` or `before: true` |
 | `mark_index_entry`     | `anchor_id`, `entry`                       | `cross_reference`, `bold`, `italic` |
 | `insert_index`         | `anchor_id`                                | `columns`, `run_in`, `right_align_page_numbers`, `where` or `before: true` |
@@ -3478,7 +3500,8 @@ taking a 1-based `section` plus any of `margins`, the per-side `*_margin` fields
 `gutter`, `orientation`, `paper_size`, `columns`, and `column_spacing`.
 
 `insert_footnote` / `insert_endnote` attach a note to an `anchor_id` and report
-the new `footnote:N` / `endnote:N` in the batch's `outputs`. `insert_toc` inserts
+the new `footnote:N` / `endnote:N` in the batch's `outputs`; `delete_note` removes
+one by its `footnote:N` / `endnote:N` id (mark and body). `insert_toc` inserts
 a table of contents (`levels` is a `[upper, lower]` pair, default `[1, 3]`);
 follow it with an `update_fields` op so its page numbers populate.
 

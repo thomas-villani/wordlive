@@ -127,6 +127,7 @@ WRITE_COMMANDS: tuple[str, ...] = (
     "delete_variable",
     "insert_footnote",
     "insert_endnote",
+    "delete_note",
     "insert_toc",
     "add_bookmark",
     "pin",
