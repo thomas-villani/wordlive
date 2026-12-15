@@ -140,3 +140,62 @@ def test_apply_style_inherited_on_paragraph(fake_word):
         # Inherited from Anchor — validates the style then writes Range.Style.
         doc.paragraphs[2].apply_style("Heading 2")
         assert doc.paragraphs[2]._range().Style == doc.com.Styles("Heading 2")
+
+
+# --- list(): cell styles and the row flags --------------------------------------
+
+
+def test_paragraphs_list_reads_the_paragraph_style_not_the_table_style(fake_word):
+    # On a table cell Word's Range.Style is the *table* style; the paragraph's
+    # own style is what callers feed back into apply_style.
+    para = fake_word.ActiveDocument.Paragraphs._items[1]
+    para.Range.Style.NameLocal = "Grid Table 4 - Accent 1"
+    with wordlive.attach() as word:
+        rows = word.documents.active.paragraphs.list()
+    assert rows[1]["style"] == "Normal"
+
+
+def test_paragraphs_list_flags_row_end_marks_but_not_empty_cells(fake_word):
+    items = fake_word.ActiveDocument.Paragraphs._items
+    items[1].Range.Text = "\r\x07"  # an end-of-row mark: belongs to no cell
+    items[1].Range.Cells.Count = 0
+    items[2].Range.Text = "\r\x07"  # an empty cell reads the same
+    items[2].Range.Cells.Count = 1
+    with wordlive.attach() as word:
+        rows = word.documents.active.paragraphs.list()
+    assert rows[1].get("is_row_end") is True and rows[1]["text"] == ""
+    assert "is_row_end" not in rows[2]
+    assert "is_row_end" not in rows[0]
+
+
+def test_paragraphs_list_flags_display_equations_and_cleans_their_text(fake_word):
+    from tests.conftest import _FakeDocOMaths, _make_range
+
+    doc_com = fake_word.ActiveDocument
+    body = doc_com.Paragraphs._items[1]  # para:2 spans 13-29
+    body.Range.Text = "𝐿=10\r\rlog\r10 \r"
+    doc_com.OMaths = _FakeDocOMaths([{"start": 13, "end": 27}], _make_range)
+    with wordlive.attach() as word:
+        rows = word.documents.active.paragraphs.list()
+    assert rows[1].get("is_equation") is True
+    assert rows[1]["text"] == "𝐿=10log10 "  # structure marks gone
+    assert "is_equation" not in rows[0]
+
+
+def test_paragraphs_list_inline_math_is_not_a_display_equation(fake_word):
+    # The default fixture seeds a short math zone inside para:2's sentence.
+    with wordlive.attach() as word:
+        rows = word.documents.active.paragraphs.list()
+    assert all("is_equation" not in r for r in rows)
+
+
+def test_paragraphs_list_flags_framed_paragraphs(fake_word):
+    from tests.conftest import _FakeDocOMaths, _make_range
+
+    doc_com = fake_word.ActiveDocument
+    # Any Count/Item(i).Range collection works; reuse the OMaths fake's shape.
+    doc_com.Frames = _FakeDocOMaths([{"start": 13, "end": 14}], _make_range)
+    with wordlive.attach() as word:
+        rows = word.documents.active.paragraphs.list()
+    assert rows[1].get("in_frame") is True
+    assert "in_frame" not in rows[0] and "in_frame" not in rows[2]

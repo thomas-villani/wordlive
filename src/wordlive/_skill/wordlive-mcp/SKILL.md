@@ -27,7 +27,7 @@ the active one).
 ## First, orient yourself
 1. `word_read(command="status")` — confirm Word is reachable; lists open documents (no doc needed).
 2. `word_read(command="outline")` — the heading tree with `heading:N` ids (`all_paragraphs=true` = every paragraph).
-3. `word_read(command="paragraphs")` — every paragraph with `para:N` ids and char offsets.
+3. `word_read(command="paragraphs")` — every paragraph with `para:N` ids and char offsets. Rows may carry `is_row_end` (a table's end-of-row mark, not a cell), `is_equation` (a display equation) or `in_frame` (e.g. a drop cap's letter).
 4. `word_read(command="find", text="phrase")` — fuzzy locate (tolerant of whitespace + smart quotes); emits `range:START-END` ids.
 5. `word_read(command="guide")` — this guide, as a tool result (no Word needed). Also the `wordlive://guide` resource.
 

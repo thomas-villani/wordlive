@@ -89,6 +89,30 @@ class Paragraph(Anchor):
             inner.Text = text
 
 
+def _zone_spans(collection: Any) -> list[tuple[int, int]]:
+    """`(start, end)` of every member of a document-level range collection.
+
+    Used for `Document.OMaths` (math zones) and `Document.Frames` (drop caps and
+    other framed text), so a paragraph walk can flag the paragraphs they cover
+    with one pass over the collection instead of a COM probe per paragraph.
+    Empty when the collection can't be read.
+    """
+    spans: list[tuple[int, int]] = []
+    try:
+        for i in range(1, int(collection.Count) + 1):
+            rng = collection.Item(i).Range
+            lo, hi = int(rng.Start), int(rng.End)
+            if hi > lo:
+                spans.append((lo, hi))
+    except Exception:
+        return []
+    return spans
+
+
+def _overlaps(start: int, end: int, spans: list[tuple[int, int]]) -> bool:
+    return any(start < hi and end > lo for lo, hi in spans)
+
+
 class ParagraphCollection:
     """Indexable, iterable view over every paragraph in the document.
 
@@ -147,7 +171,20 @@ class ParagraphCollection:
         `apply_style` / a write's `style=` to mirror existing formatting, since
         `level` (Word's `OutlineLevel`) is `10` for *all* non-heading paragraphs
         and so can't distinguish a list item from body text. It's `None` if the
-        style can't be read.
+        style can't be read. A table cell reports its own paragraph style, not
+        the table's style.
+
+        Three flags appear only on the rows they apply to (absent means false):
+
+        - ``is_row_end`` — a table's end-of-row mark. Word counts one per row
+          as a paragraph (so it takes a `para:N`), but it holds no text and
+          isn't a cell.
+        - ``is_equation`` — the paragraph is a display equation (a math zone
+          fills it). Read the equation itself through `doc.equations`. The
+          `text` of any paragraph holding math has Word's internal structure
+          marks removed.
+        - ``in_frame`` — the paragraph sits in a frame, e.g. the single letter
+          of a drop cap.
         """
         out: list[dict[str, Any]] = []
         with _com.translate_com_errors():
@@ -159,6 +196,8 @@ class ParagraphCollection:
                 may_have_shapes = int(self._doc.com.InlineShapes.Count) > 0
             except Exception:
                 may_have_shapes = True
+            math_spans = _zone_spans(self._doc.com.OMaths)
+            frame_spans = _zone_spans(self._doc.com.Frames)
             for idx, para in enumerate(self._doc.com.Paragraphs, start=1):
                 # Fetch `para.Range` once. Each access mints a fresh COM object that
                 # pywin32 must wrap (a QueryInterface + type lookup), which dominates
@@ -168,20 +207,43 @@ class ParagraphCollection:
                     level = int(para.OutlineLevel)
                 except Exception:
                     level = 10
+                # `Paragraph.Style`, not `Range.Style`: on a table cell the
+                # range reports the *table* style ("Grid Table 4"), while the
+                # paragraph reports the cell's own paragraph style ("Normal").
                 try:
-                    style: str | None = str(rng.Style.NameLocal)
+                    style: str | None = str(para.Style.NameLocal)
                 except Exception:
                     style = None
-                out.append(
-                    {
-                        "index": idx,
-                        "anchor_id": f"para:{idx}",
-                        "level": level,
-                        "style": style,
-                        "is_heading": level < 10,
-                        "start": int(rng.Start),
-                        "end": int(rng.End),
-                        "text": range_text(rng, may_have_shapes=may_have_shapes).rstrip("\r\n\x07"),
-                    }
-                )
+                start, end = int(rng.Start), int(rng.End)
+                raw = range_text(rng, may_have_shapes=may_have_shapes)
+                row: dict[str, Any] = {
+                    "index": idx,
+                    "anchor_id": f"para:{idx}",
+                    "level": level,
+                    "style": style,
+                    "is_heading": level < 10,
+                    "start": start,
+                    "end": end,
+                    "text": raw.rstrip("\r\n\x07"),
+                }
+                if raw == "\r\x07":
+                    # An empty cell and an end-of-row mark read the same; only
+                    # the row mark belongs to no cell.
+                    try:
+                        if int(rng.Cells.Count) == 0:
+                            row["is_row_end"] = True
+                    except Exception:
+                        pass
+                if _overlaps(start, end, math_spans):
+                    # A built-up equation's text is laced with structure marks
+                    # (`\r` between the parts of a fraction, script, …).
+                    row["text"] = row["text"].replace("\r", "")
+                    # A display equation fills its paragraph, bar the space Word
+                    # pads it with and the paragraph mark; inline math in a
+                    # sentence does not, and the paragraph stays ordinary prose.
+                    if any(lo <= start and hi >= end - 2 for lo, hi in math_spans):
+                        row["is_equation"] = True
+                if _overlaps(start, end, frame_spans):
+                    row["in_frame"] = True
+                out.append(row)
         return out
