@@ -435,7 +435,7 @@ class AnchorInsertMixin(AnchorCore):
             # mark inherits the paragraph style at the insertion point — anchor a
             # table under a `Heading 2` and, left as-is, these become empty
             # heading paragraphs that clutter the navigation outline.
-            opened_before = opened_after = False
+            opened_before = opened_after = at_doc_end = False
             # Word's final paragraph mark is undeletable and Tables.Add needs a
             # paragraph *after* the insertion point to anchor the table; at/after
             # that mark there is none, so the add raises COM 0x80020009. Push a
@@ -445,7 +445,7 @@ class AnchorInsertMixin(AnchorCore):
             if pos >= doc_end - 1:
                 pos = max(0, doc_end - 1)
                 doc_com.Range(pos, pos).Text = "\r"  # lands after the table
-                opened_after = True
+                opened_after = at_doc_end = True
             # Word merges two tables that touch with no paragraph mark between
             # them, so a table appended at the end (or dropped next to another)
             # would silently fuse into its neighbour. Push a separator paragraph
@@ -494,6 +494,16 @@ class AnchorInsertMixin(AnchorCore):
                     _reset_empty_run(int(t_rng.End), forward=True)
                 if opened_before:
                     _reset_empty_run(int(t_rng.Start) - 1, forward=False)
+            if at_doc_end:
+                # The terminal guard leaves two empty paragraphs after the table:
+                # the mark pushed above plus the document's own final mark. One
+                # paragraph after a table is all Word needs, so drop the first —
+                # only when both really are bare marks.
+                t_end = int(table_com.Range.End)
+                if t_end + 2 == int(doc_com.Content.End):
+                    spare = doc_com.Range(t_end, t_end + 1)
+                    if str(spare.Text or "") == "\r":
+                        spare.Delete()
             if grid:
                 for r, row in enumerate(grid, start=1):
                     for c, val in enumerate(row, start=1):

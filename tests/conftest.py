@@ -165,6 +165,12 @@ class _FakeParagraphs:
             style_name = p.get("style", "Normal")
             mock.Range.Style.NameLocal = style_name
             mock.Range.ParagraphStyle.NameLocal = style_name
+            # `Paragraph.Style` is what list() reads — on a table cell Word's
+            # `Range.Style` is the *table* style, which a test seeds via
+            # `range_style` to mimic that split.
+            mock.Style.NameLocal = style_name
+            if "range_style" in p:
+                mock.Range.Style.NameLocal = p["range_style"]
             # Optional per-paragraph ParagraphFormat overrides so the policy linter
             # rules (body-justified / body-line-spacing) can read a real effective
             # value via format_info(). Ints are WdParagraphAlignment / WdLineSpacing.

@@ -7,7 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`delete_note` — remove a footnote or endnote from the CLI, `exec` and MCP.**
+  `wordlive delete-note --anchor-id footnote:N`, the `delete_note` exec op and
+  the `word_write` command of the same name delete a note's reference mark and
+  body together. Until now only the Python API (`Footnote.delete()`) could, so
+  a misplaced note could not be removed through the tools.
+
+### Changed
+- **`paragraphs` rows are more accurate for tables, equations and drop caps.**
+  A table cell now reports its own paragraph style instead of the table's style
+  (`"Normal"`, not `"Grid Table 4 - Accent 1"`). Rows gain three flags, present
+  only when true: `is_row_end` (a table's end-of-row mark, which Word counts as a
+  paragraph), `is_equation` (a display equation) and `in_frame` (e.g. a drop
+  cap's letter). The `text` of a paragraph holding math no longer includes
+  Word's internal structure marks.
+- **`append` / `prepend` without a `style` now add a `Normal` paragraph.** They
+  used to let Word copy the neighboring paragraph's style, so body text appended
+  after a `Heading 2` became another heading (corrupting the outline and
+  `heading:N` ids), and text appended after an equation took the `Equation`
+  style. This matches `insert_paragraph_after`, `insert_block` and
+  `insert_markdown`. To continue a list or match the surroundings, pass `style`.
+  Applies to `Document.append_paragraph` / `prepend_paragraph`, the CLI verbs,
+  the `exec` ops and the MCP commands.
+
 ### Fixed
+- **Lint false positives on equations and drop caps.** `trailing-whitespace` and
+  `body-font-consistent` no longer fire on a display equation's paragraph, and
+  `manual-heading-formatting`, `heading-font-consistent`,
+  `heading-spacing-consistent` and `body-font-consistent` skip a drop cap's
+  framed letter.
+- **A table created at the end of the document left two empty paragraphs after
+  it.** It now leaves the one Word requires.
 - **The MCP registry publish for 0.20.0 was rejected.** `server.json` gave the
   `.mcpb` package a `registryBaseUrl`, which the registry refuses for MCPB
   packages (the full download URL in `identifier` is the whole address);

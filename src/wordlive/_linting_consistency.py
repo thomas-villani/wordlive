@@ -116,6 +116,8 @@ def _check_heading_font_consistent(
     for row in _paragraph_rows(doc):
         if not row["is_heading"] or not _in_span(span, row):
             continue
+        if row.get("in_frame"):
+            continue  # a drop cap's framed letter departs from its style by design
         info = _row_format_info(doc, row)
         for field in ("name", "size", "bold"):
             finding = _font_finding(
@@ -131,6 +133,8 @@ def _check_heading_spacing_consistent(
     for row in _paragraph_rows(doc):
         if not row["is_heading"] or not _in_span(span, row):
             continue
+        if row.get("in_frame"):
+            continue  # a drop cap's frame carries its own spacing
         info = _row_format_info(doc, row)
         for field in ("space_before", "space_after"):
             finding = _spacing_finding(row["anchor_id"], field, info, "Heading")
@@ -161,6 +165,8 @@ def _check_body_font_consistent(
     for row in _paragraph_rows(doc):
         if row["is_heading"] or _in_table(row, tables) or not _in_span(span, row):
             continue
+        if row.get("is_equation") or row.get("in_frame"):
+            continue  # math is set in the math font; a drop cap is oversized by design
         info = _row_format_info(doc, row)
         fields = ("name",) if _emphasized_like_heading(row, info) else ("name", "size", "bold")
         for field in fields:

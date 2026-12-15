@@ -200,3 +200,49 @@ def test_insert_footnote_after_paragraph_stays_inside_its_mark(fake_word):
         assert str(rng.Text).endswith("\r")
         note = para.insert_footnote("x")
         assert int(note._note().Reference.Start) == int(rng.End) - 1
+
+
+# --- delete_note: exec op, CLI verb, MCP command --------------------------------
+
+
+def test_exec_delete_note_removes_the_note(fake_word):
+    with wordlive.attach() as word:
+        doc = word.documents.active
+        ref_delete = doc.footnotes[1]._note().Reference.Delete
+        result, exc = run_batch(
+            doc, [{"op": "delete_note", "anchor_id": "footnote:1"}], label="test"
+        )
+    assert exc is None and result["ok"] is True
+    ref_delete.assert_called_once()
+
+
+def test_exec_delete_note_rejects_a_non_note_anchor(fake_word):
+    with wordlive.attach() as word:
+        doc = word.documents.active
+        result, exc = run_batch(
+            doc, [{"op": "delete_note", "anchor_id": "bookmark:Address"}], label="bad"
+        )
+    assert isinstance(exc, OpError)
+    assert "footnote:N or endnote:N" in str(exc)
+
+
+def test_cli_delete_note(fake_word):
+    code, out = _invoke(["delete-note", "--anchor-id", "footnote:1"])
+    assert code == EXIT_OK
+    assert json.loads(out) == {"ok": True, "anchor_id": "footnote:1"}
+
+
+def test_cli_delete_note_rejects_a_non_note_anchor(fake_word):
+    code, _ = _invoke(["delete-note", "--anchor-id", "bookmark:Address"])
+    assert code == 1  # bad input
+
+
+def test_mcp_delete_note_builds_the_op():
+    from wordlive.mcp._commands import WRITE_COMMANDS
+    from wordlive.mcp._write import _build_write_op
+
+    assert "delete_note" in WRITE_COMMANDS
+    assert _build_write_op("delete_note", {"anchor_id": "endnote:2"}) == {
+        "op": "delete_note",
+        "anchor_id": "endnote:2",
+    }

@@ -68,6 +68,7 @@ from .references import (
     bookmark,
     caption_cmd,
     cross_ref_cmd,
+    delete_note_cmd,
     endnotes_cmd,
     fields_cmd,
     footnotes_cmd,
@@ -141,6 +142,7 @@ def register(group: click.Group) -> None:
     group.add_command(update_fields_cmd)
     group.add_command(insert_footnote_cmd)
     group.add_command(insert_endnote_cmd)
+    group.add_command(delete_note_cmd)
     group.add_command(insert_toc_cmd)
     group.add_command(footnotes_cmd)
     group.add_command(endnotes_cmd)

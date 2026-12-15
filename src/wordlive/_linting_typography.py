@@ -119,6 +119,8 @@ def _check_trailing_whitespace(
     doc: Document, span: Span | None, profile: Profile
 ) -> Iterator[Finding]:
     for row in _iter_paras(doc, span):
+        if row.get("is_equation"):
+            continue  # Word pads a math zone's paragraph with a space of its own
         text = row["text"]
         if text != text.rstrip(" \t"):
             yield Finding(
@@ -342,6 +344,8 @@ def _check_manual_heading_formatting(
     for row in _iter_paras(doc, span):
         if row["is_heading"] or _is_verbatim(row) or _in_table(row, tables):
             continue
+        if row.get("in_frame"):
+            continue  # a drop cap's letter is short and oversized by design
         if not _heading_shaped(row):
             continue  # empty, long, or sentence-like — not a faux heading (cheap, no COM)
         info = _row_format_info(doc, row)

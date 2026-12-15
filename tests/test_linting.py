@@ -1709,3 +1709,30 @@ def test_regularize_confidentiality_notice_gated_then_applied(monkeypatch):
             rules=["confidentiality-notice"], profile=profile, allow_content=True
         )
     assert {f["rule"] for f in opened["applied"]} == {"confidentiality-notice"}
+
+
+# --- equation / drop-cap paragraphs are exempt from the format rules -------------
+
+
+def test_lint_trailing_whitespace_skips_display_equations(monkeypatch):
+    # Word pads a display equation's paragraph with a space of its own.
+    from tests.conftest import _FakeDocOMaths, _make_range
+
+    app = _typo_app(monkeypatch, [{"text": "x=1 ", "start": 0, "end": 5}])
+    app.ActiveDocument.OMaths = _FakeDocOMaths([{"start": 0, "end": 3}], _make_range)
+    with wordlive.attach() as word:
+        assert word.documents.active.lint(rules=["trailing-whitespace"]) == []
+
+
+def test_lint_font_rules_skip_drop_cap_frames(fake_word):
+    # A drop cap's framed letter is oversized by design, not a style drift.
+    from tests.conftest import _FakeDocOMaths, _make_range
+
+    doc_com = fake_word.ActiveDocument
+    doc_com.Paragraphs._items[1].Range.Font.Size = 125.0  # para:2 (body)
+    rules = ["body-font-consistent", "manual-heading-formatting"]
+    with wordlive.attach() as word:
+        assert word.documents.active.lint(rules=rules) != []
+    doc_com.Frames = _FakeDocOMaths([{"start": 13, "end": 14}], _make_range)
+    with wordlive.attach() as word:
+        assert word.documents.active.lint(rules=rules) == []
