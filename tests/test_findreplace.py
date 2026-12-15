@@ -335,3 +335,37 @@ def test_document_find_replace_not_required_tolerates_zero_matches(fake_word):
         with doc.edit("fr"):
             applied = doc.find_replace("nowhere", "x", all=True, required=False)
     assert applied == []
+
+
+# --- UTF-16 position mapping ----------------------------------------------------
+
+
+def test_utf16_offset_map_is_identity_without_astral():
+    from wordlive._findreplace import utf16_offset_map
+
+    pos = utf16_offset_map("plain café text")
+    assert [pos(i) for i in (0, 5, 15)] == [0, 5, 15]
+
+
+def test_utf16_offset_map_widens_past_astral_chars():
+    from wordlive._findreplace import utf16_offset_map
+
+    text = "a𝐿b𝑃c"  # two math-italic (astral) letters: 1 index, 2 positions each
+    pos = utf16_offset_map(text)
+    assert [pos(i) for i in range(len(text) + 1)] == [0, 1, 3, 4, 6, 7]
+
+
+def test_find_offsets_count_utf16_units_after_an_equation(fake_word, monkeypatch):
+    # Regression: a built-up equation holds astral math-italic letters, and every
+    # `range:` id after it came back short by one position per letter.
+    import wordlive
+    from wordlive._document._editing import EditingMixin
+
+    body = "𝐿=10 log(𝑃/𝑃0)\rFurther listening: more"
+    monkeypatch.setattr(EditingMixin, "_scope_segments", lambda self, scope: [(100, body)])
+    with wordlive.attach() as word:
+        (hit,) = word.documents.active.find("Further listening", mode="literal")
+    start = 100 + body.index("Further") + 3  # three astral letters precede it
+    assert (hit["start"], hit["end"]) == (start, start + 17)
+    assert hit["anchor_id"] == f"range:{start}-{start + 17}"
+    assert set(hit) == {"anchor_id", "start", "end", "text"}
