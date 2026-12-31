@@ -19,7 +19,7 @@ before the subcommand**: `wordlive --text outline`, not `wordlive outline --text
 ## First, orient yourself
 1. `wordlive status` — confirm Word is reachable and see open documents.
 2. `wordlive outline` — heading tree with `heading:N` ids (`--all` = every paragraph).
-3. `wordlive paragraphs` — every paragraph with `para:N` ids and char offsets.
+3. `wordlive paragraphs` — every paragraph with `para:N` ids and char offsets. Rows may carry `is_row_end` (a table's end-of-row mark, not a cell), `is_equation` (a display equation) or `in_frame` (e.g. a drop cap's letter).
 4. `wordlive find --text "phrase"` — fuzzy locate (tolerant of whitespace + smart quotes); emits `range:START-END` ids.
 
 ## Anchors — how you address things

@@ -108,6 +108,16 @@ $ wordlive paragraphs
  {"index": 3, "anchor_id": "para:3", "level": 2,  "style": "Heading 2",   "is_heading": true,  "start": 29, "end": 35, "text": "Risks"}]
 ```
 
+A table cell reports its own paragraph style (usually `Normal`), not the table's
+style. Three flags appear only on the rows they apply to:
+
+- `"is_row_end": true` — a table's end-of-row mark. Word counts one per row as a
+  paragraph, so it takes a `para:N`, but it holds no text and is not a cell.
+- `"is_equation": true` — a display equation. Read the equation itself with
+  `equations`; the `text` here is its characters with Word's internal structure
+  marks removed.
+- `"in_frame": true` — the paragraph sits in a frame, e.g. the letter of a drop cap.
+
 `para:N` shares its index space with `heading:N` — paragraph 1 is both
 `para:1` and (because it's a heading) `heading:1`. The emitted offsets feed a
 [`range:START-END`](concepts.md) target for an offset-precise, mid-paragraph
